@@ -14,73 +14,41 @@
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen py-8 px-4">
   <div class="max-w-5xl mx-auto space-y-6">
-    <!-- Top bar -->
     <header class="no-print flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
       <div>
         <h1 class="text-xl font-bold tracking-tight">QuickInvoice</h1>
         <p class="text-sm text-slate-500">100% browser-based PDF invoice & quote generator. No sign-up required.</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <button
-          id="btn-pro"
-          type="button"
-          class="px-4 py-2 rounded-xl text-sm font-medium border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 transition"
-        >
+        <button id="btn-pro" type="button" class="px-4 py-2 rounded-xl text-sm font-medium border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">
           Remove watermark (Pro)
         </button>
-        <button
-          id="btn-download"
-          type="button"
-          class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition"
-        >
+        <button id="btn-download" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
           Download PDF
         </button>
       </div>
     </header>
 
-    <!-- Optional Pro license unlock bar -->
     <section id="pro-panel" class="no-print hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
       <div class="space-y-1">
         <p class="font-semibold">QuickInvoice Pro — Clean PDF exports (no footer watermark)</p>
         <p class="text-amber-800">Already bought on Gumroad? Enter your license key to unlock local Pro mode in this browser.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <input
-          id="license-input"
-          type="text"
-          placeholder="XXXX-XXXX-XXXX"
-          class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-slate-900 text-sm w-44"
-        />
-        <button
-          id="btn-unlock"
-          type="button"
-          class="px-3 py-2 rounded-xl bg-amber-600 text-white font-medium hover:bg-amber-700 text-sm"
-        >
+        <input id="license-input" type="text" placeholder="QUICK-PRO-2026" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-slate-900 text-sm w-44" />
+        <button id="btn-unlock" type="button" class="px-3 py-2 rounded-xl bg-amber-600 text-white font-medium hover:bg-amber-700 text-sm">
           Unlock
         </button>
-        <a
-          id="gumroad-link"
-          href="https://gumroad.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="px-3 py-2 rounded-xl bg-slate-900 text-white font-medium hover:bg-slate-800 text-sm"
-        >
+        <a id="gumroad-link" href="https://toolsmith163.gumroad.com/l/quickinvoice-pro" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-medium hover:bg-slate-800 text-sm">
           Get Pro on Gumroad
         </a>
       </div>
     </section>
 
-    <!-- Printable Invoice Sheet -->
     <main id="invoice-sheet" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 md:p-12 space-y-8">
-      <!-- Header -->
       <div class="flex flex-col md:flex-row justify-between gap-6 border-b border-slate-200 pb-6">
         <div class="space-y-2">
-          <input
-            id="doc-type"
-            type="text"
-            value="INVOICE"
-            class="text-3xl font-extrabold tracking-tight text-slate-900 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none w-48"
-          />
+          <input id="doc-type" type="text" value="INVOICE" class="text-3xl font-extrabold tracking-tight text-slate-900 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none w-48" />
           <div class="flex items-center gap-2 text-sm text-slate-500">
             <span>#</span>
             <input id="inv-number" type="text" value="INV-001" class="font-medium text-slate-800 bg-slate-50 px-2 py-1 rounded w-28" />
@@ -110,7 +78,6 @@
         </div>
       </div>
 
-      <!-- Parties -->
       <div class="grid md:grid-cols-2 gap-8 text-sm">
         <div class="space-y-2">
           <p class="text-xs font-bold uppercase tracking-wider text-slate-400">From</p>
@@ -124,7 +91,6 @@
         </div>
       </div>
 
-      <!-- Line Items -->
       <div class="overflow-x-auto">
         <table class="w-full text-sm border-collapse">
           <thead>
@@ -138,16 +104,11 @@
           </thead>
           <tbody id="items-body" class="divide-y divide-slate-100"></tbody>
         </table>
-        <button
-          id="btn-add-item"
-          type="button"
-          class="no-print mt-3 text-sm font-medium text-slate-700 hover:text-slate-950"
-        >
+        <button id="btn-add-item" type="button" class="no-print mt-3 text-sm font-medium text-slate-700 hover:text-slate-950">
           + Add line item
         </button>
       </div>
 
-      <!-- Totals & Notes -->
       <div class="grid md:grid-cols-2 gap-8 pt-4 border-t border-slate-200 text-sm">
         <div class="space-y-2">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Notes & Payment Terms</label>
@@ -169,7 +130,6 @@
         </div>
       </div>
 
-      <!-- Free Tier Watermark -->
       <footer id="watermark" class="pt-6 border-t border-dashed border-slate-200 flex items-center justify-between text-xs text-slate-400">
         <span>Generated with QuickInvoice Free — Browser PDF Tool</span>
         <span>Remove watermark with Pro</span>
@@ -178,8 +138,7 @@
   </div>
 
   <script>
-    // Replace with your real Gumroad product URL once published
-    const GUMROAD_PRO_URL = "https://gumroad.com";
+    const GUMROAD_PRO_URL = "https://toolsmith163.gumroad.com/l/quickinvoice-pro";
     const STORAGE_KEY = "quickinvoice_pro_unlocked";
 
     const itemsBody = document.getElementById("items-body");
