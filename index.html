@@ -35,7 +35,7 @@
         <p class="text-amber-800">Already bought on Gumroad? Enter your license key to unlock local Pro mode in this browser.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <input id="license-input" type="text" placeholder="QUICK-PRO-2026" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-slate-900 text-sm w-44" />
+        <input id="license-input" type="password" autocomplete="off" placeholder="Paste license key" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-slate-900 text-sm w-52" />
         <button id="btn-unlock" type="button" class="px-3 py-2 rounded-xl bg-amber-600 text-white font-medium hover:bg-amber-700 text-sm">
           Unlock
         </button>
@@ -139,7 +139,8 @@
 
   <script>
     const GUMROAD_PRO_URL = "https://toolsmith163.gumroad.com/l/quickinvoice-pro";
-    const STORAGE_KEY = "quickinvoice_pro_unlocked";
+    const STORAGE_KEY = "quickinvoice_pro_hash";
+    const PRO_KEY_HASH = "11c884b58de82f5c4012900430c0d0d04fb448d410f9f41c99af431a25787992";
 
     const itemsBody = document.getElementById("items-body");
     const currencyEl = document.getElementById("currency");
@@ -159,20 +160,56 @@
 
     function addRow(desc = "Design / Consulting Service", qty = 1, rate = 100) {
       const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td class="py-2 pr-3"><input type="text" value="${desc}" class="item-desc w-full border border-slate-200 rounded-lg px-2.5 py-1.5" /></td>
-        <td class="py-2 px-3"><input type="number" min="0" step="1" value="${qty}" class="item-qty w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-right" /></td>
-        <td class="py-2 px-3"><input type="number" min="0" step="0.01" value="${rate}" class="item-rate w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-right" /></td>
-        <td class="py-2 pl-3 text-right font-medium item-total">$0.00</td>
-        <td class="py-2 pl-2 text-right no-print">
-          <button type="button" class="btn-remove text-slate-400 hover:text-red-600 px-1" title="Remove">&times;</button>
-        </td>
-      `;
+
+      const tdDesc = document.createElement("td");
+      tdDesc.className = "py-2 pr-3";
+      const inpDesc = document.createElement("input");
+      inpDesc.type = "text";
+      inpDesc.value = desc;
+      inpDesc.className = "item-desc w-full border border-slate-200 rounded-lg px-2.5 py-1.5";
+      tdDesc.appendChild(inpDesc);
+
+      const tdQty = document.createElement("td");
+      tdQty.className = "py-2 px-3";
+      const inpQty = document.createElement("input");
+      inpQty.type = "number";
+      inpQty.min = "0";
+      inpQty.step = "1";
+      inpQty.value = String(qty);
+      inpQty.className = "item-qty w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-right";
+      tdQty.appendChild(inpQty);
+
+      const tdRate = document.createElement("td");
+      tdRate.className = "py-2 px-3";
+      const inpRate = document.createElement("input");
+      inpRate.type = "number";
+      inpRate.min = "0";
+      inpRate.step = "0.01";
+      inpRate.value = String(rate);
+      inpRate.className = "item-rate w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-right";
+      tdRate.appendChild(inpRate);
+
+      const tdTotal = document.createElement("td");
+      tdTotal.className = "py-2 pl-3 text-right font-medium item-total";
+      tdTotal.textContent = "$0.00";
+
+      const tdRemove = document.createElement("td");
+      tdRemove.className = "py-2 pl-2 text-right no-print";
+      const btnRemove = document.createElement("button");
+      btnRemove.type = "button";
+      btnRemove.className = "btn-remove text-slate-400 hover:text-red-600 px-1";
+      btnRemove.title = "Remove";
+      btnRemove.textContent = "×";
+      tdRemove.appendChild(btnRemove);
+
+      tr.append(tdDesc, tdQty, tdRate, tdTotal, tdRemove);
+
       tr.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", recalculate));
-      tr.querySelector(".btn-remove").addEventListener("click", () => {
+      btnRemove.addEventListener("click", () => {
         tr.remove();
         recalculate();
       });
+
       itemsBody.appendChild(tr);
       recalculate();
     }
@@ -190,7 +227,7 @@
         subtotal += line;
         tr.querySelector(".item-total").textContent = formatMoney(line);
       });
-      const taxRate = parseFloat(taxRateEl.value) || 0;
+      const taxRate = Math.min(100, Math.max(0, parseFloat(taxRateEl.value) || 0));
       const taxAmount = subtotal * (taxRate / 100);
       const total = subtotal + taxAmount;
 
@@ -200,10 +237,22 @@
       document.getElementById("total").textContent = formatMoney(total);
     }
 
+    function isProUnlocked() {
+      return localStorage.getItem(STORAGE_KEY) === PRO_KEY_HASH;
+    }
+
     function applyProState() {
-      const unlocked = localStorage.getItem(STORAGE_KEY) === "1";
+      const unlocked = isProUnlocked();
       watermarkEl.classList.toggle("hidden", unlocked);
       document.getElementById("btn-pro").textContent = unlocked ? "Pro Active" : "Remove watermark (Pro)";
+    }
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text.trim().toUpperCase());
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return [...new Uint8Array(hashBuffer)]
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
     }
 
     document.getElementById("btn-add-item").addEventListener("click", () => addRow("", 1, 0));
@@ -214,28 +263,75 @@
       proPanelEl.classList.toggle("hidden");
     });
 
-    document.getElementById("btn-unlock").addEventListener("click", () => {
-      const key = document.getElementById("license-input").value.trim();
-      if (key.length >= 6) {
-        localStorage.setItem(STORAGE_KEY, "1");
+    document.getElementById("btn-unlock").addEventListener("click", async () => {
+      const input = document.getElementById("license-input");
+      const rawKey = input.value.trim();
+
+      if (!rawKey) {
+        alert("Enter your license key from Gumroad.");
+        return;
+      }
+
+      const digest = await sha256Hex(rawKey);
+      if (digest === PRO_KEY_HASH) {
+        localStorage.setItem(STORAGE_KEY, digest);
+        input.value = "";
         applyProState();
         proPanelEl.classList.add("hidden");
       } else {
-        alert("Enter a valid license key.");
+        alert("Invalid license key.");
       }
     });
 
-    document.getElementById("btn-download").addEventListener("click", () => {
-      const invNum = document.getElementById("inv-number").value.trim() || "invoice";
+    document.getElementById("btn-download").addEventListener("click", async () => {
+      applyProState();
+      const rawNum = document.getElementById("inv-number").value.trim() || "invoice";
+      const invNum = rawNum.replace(/[^a-zA-Z0-9_-]/g, "_") || "invoice";
       const element = document.getElementById("invoice-sheet");
-      const opt = {
-        margin: 8,
-        filename: `${invNum}.pdf`,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-      };
-      html2pdf().set(opt).from(element).save();
+      const hiddenControls = [...element.querySelectorAll(".no-print, .btn-remove, #btn-add-item")];
+      const replacements = [];
+
+      hiddenControls.forEach((el) => {
+        replacements.push({ el, prevDisplay: el.style.display });
+        el.style.display = "none";
+      });
+
+      element.querySelectorAll("input, textarea, select").forEach((field) => {
+        const value = field.tagName === "SELECT"
+          ? field.options[field.selectedIndex]?.text || field.value
+          : field.value;
+        const div = document.createElement("div");
+        div.textContent = value || " ";
+        div.className = field.className;
+        div.style.border = "none";
+        div.style.background = "transparent";
+        div.style.paddingLeft = "0";
+        div.style.paddingRight = "0";
+        div.style.whiteSpace = "pre-wrap";
+        div.style.overflow = "visible";
+        field.style.display = "none";
+        field.parentNode.insertBefore(div, field);
+        replacements.push({ field, div });
+      });
+
+      try {
+        await html2pdf().set({
+          margin: 10,
+          filename: `${invNum}.pdf`,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+        }).from(element).save();
+      } finally {
+        replacements.forEach((item) => {
+          if (item.div) {
+            item.div.remove();
+            item.field.style.display = "";
+          } else {
+            item.el.style.display = item.prevDisplay;
+          }
+        });
+      }
     });
 
     setDefaultDates();
