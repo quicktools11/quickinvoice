@@ -152,11 +152,16 @@
 
     gumroadLinkEl.href = GUMROAD_PRO_URL;
 
+    function localDate(d) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
     function setDefaultDates() {
       const today = new Date();
       const due = new Date(today.getTime() + 14 * 86400000);
-      document.getElementById("inv-date").value = today.toISOString().slice(0, 10);
-      document.getElementById("inv-due").value = due.toISOString().slice(0, 10);
+      document.getElementById("inv-date").value = localDate(today);
+      document.getElementById("inv-due").value = localDate(due);
     }
 
     function addRow(desc = "Design / Consulting Service", qty = 1, rate = 100) {
