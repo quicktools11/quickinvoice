@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickInvoice — Free Simple PDF Invoice Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen py-8 px-4">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Top bar -->
+    <header class="no-print flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">QuickInvoice</h1>
+        <p class="text-sm text-slate-500">100% browser-based PDF invoice & quote generator. No sign-up required.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          id="btn-pro"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-medium border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 transition"
+        >
+          Remove watermark (Pro)
+        </button>
+        <button
+          id="btn-download"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition"
+        >
+          Download PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Optional Pro license unlock bar -->
+    <section id="pro-panel" class="no-print hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-1">
+        <p class="font-semibold">QuickInvoice Pro — Clean PDF exports (no footer watermark)</p>
+        <p class="text-amber-800">Already bought on Gumroad? Enter your license key to unlock local Pro mode in this browser.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          id="license-input"
+          type="text"
+          placeholder="XXXX-XXXX-XXXX"
+          class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-slate-900 text-sm w-44"
+        />
+        <button
+          id="btn-unlock"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-amber-600 text-white font-medium hover:bg-amber-700 text-sm"
+        >
+          Unlock
+        </button>
+        <a
+          id="gumroad-link"
+          href="https://gumroad.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3 py-2 rounded-xl bg-slate-900 text-white font-medium hover:bg-slate-800 text-sm"
+        >
+          Get Pro on Gumroad
+        </a>
+      </div>
+    </section>
+
+    <!-- Printable Invoice Sheet -->
+    <main id="invoice-sheet" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 md:p-12 space-y-8">
+      <!-- Header -->
+      <div class="flex flex-col md:flex-row justify-between gap-6 border-b border-slate-200 pb-6">
+        <div class="space-y-2">
+          <input
+            id="doc-type"
+            type="text"
+            value="INVOICE"
+            class="text-3xl font-extrabold tracking-tight text-slate-900 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none w-48"
+          />
+          <div class="flex items-center gap-2 text-sm text-slate-500">
+            <span>#</span>
+            <input id="inv-number" type="text" value="INV-001" class="font-medium text-slate-800 bg-slate-50 px-2 py-1 rounded w-28" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4 text-sm md:w-80">
+          <div>
+            <label class="block text-slate-500 mb-1">Issue Date</label>
+            <input id="inv-date" type="date" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Due Date</label>
+            <input id="inv-due" type="date" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Currency</label>
+            <select id="currency" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="$" selected>USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Tax (%)</label>
+            <input id="tax-rate" type="number" min="0" max="100" step="0.5" value="0" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Parties -->
+      <div class="grid md:grid-cols-2 gap-8 text-sm">
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">From</p>
+          <input id="from-name" type="text" placeholder="Your Studio / Brand Name" class="w-full font-semibold border border-slate-200 rounded-lg px-3 py-2" />
+          <textarea id="from-details" rows="3" placeholder="Email, website, tax ID or address" class="w-full border border-slate-200 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Bill To</p>
+          <input id="to-name" type="text" placeholder="Client Name or Company" class="w-full font-semibold border border-slate-200 rounded-lg px-3 py-2" />
+          <textarea id="to-details" rows="3" placeholder="Client email or billing address" class="w-full border border-slate-200 rounded-lg px-3 py-2"></textarea>
+        </div>
+      </div>
+
+      <!-- Line Items -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-left text-slate-500">
+              <th class="py-2.5 pr-3 font-semibold">Description</th>
+              <th class="py-2.5 px-3 font-semibold w-24 text-right">Qty</th>
+              <th class="py-2.5 px-3 font-semibold w-32 text-right">Rate</th>
+              <th class="py-2.5 pl-3 font-semibold w-32 text-right">Amount</th>
+              <th class="py-2.5 pl-2 w-10 no-print"></th>
+            </tr>
+          </thead>
+          <tbody id="items-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+        <button
+          id="btn-add-item"
+          type="button"
+          class="no-print mt-3 text-sm font-medium text-slate-700 hover:text-slate-950"
+        >
+          + Add line item
+        </button>
+      </div>
+
+      <!-- Totals & Notes -->
+      <div class="grid md:grid-cols-2 gap-8 pt-4 border-t border-slate-200 text-sm">
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Notes & Payment Terms</label>
+          <textarea id="notes" rows="4" class="w-full border border-slate-200 rounded-lg px-3 py-2">Payment due within 14 days. Thank you for your business.</textarea>
+        </div>
+        <div class="space-y-2.5 bg-slate-50 p-5 rounded-xl self-start">
+          <div class="flex justify-between text-slate-600">
+            <span>Subtotal</span>
+            <span id="subtotal">$0.00</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Tax (<span id="tax-label">0</span>%)</span>
+            <span id="tax-amount">$0.00</span>
+          </div>
+          <div class="flex justify-between text-base font-bold text-slate-900 pt-2 border-t border-slate-200">
+            <span>Total</span>
+            <span id="total">$0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Free Tier Watermark -->
+      <footer id="watermark" class="pt-6 border-t border-dashed border-slate-200 flex items-center justify-between text-xs text-slate-400">
+        <span>Generated with QuickInvoice Free — Browser PDF Tool</span>
+        <span>Remove watermark with Pro</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // Replace with your real Gumroad product URL once published
+    const GUMROAD_PRO_URL = "https://gumroad.com";
+    const STORAGE_KEY = "quickinvoice_pro_unlocked";
+
+    const itemsBody = document.getElementById("items-body");
+    const currencyEl = document.getElementById("currency");
+    const taxRateEl = document.getElementById("tax-rate");
+    const watermarkEl = document.getElementById("watermark");
+    const proPanelEl = document.getElementById("pro-panel");
+    const gumroadLinkEl = document.getElementById("gumroad-link");
+
+    gumroadLinkEl.href = GUMROAD_PRO_URL;
+
+    function setDefaultDates() {
+      const today = new Date();
+      const due = new Date(today.getTime() + 14 * 86400000);
+      document.getElementById("inv-date").value = today.toISOString().slice(0, 10);
+      document.getElementById("inv-due").value = due.toISOString().slice(0, 10);
+    }
+
+    function addRow(desc = "Design / Consulting Service", qty = 1, rate = 100) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="py-2 pr-3"><input type="text" value="${desc}" class="item-desc w-full border border-slate-200 rounded-lg px-2.5 py-1.5" /></td>
+        <td class="py-2 px-3"><input type="number" min="0" step="1" value="${qty}" class="item-qty w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-right" /></td>
+        <td class="py-2 px-3"><input type="number" min="0" step="0.01" value="${rate}" class="item-rate w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-right" /></td>
+        <td class="py-2 pl-3 text-right font-medium item-total">$0.00</td>
+        <td class="py-2 pl-2 text-right no-print">
+          <button type="button" class="btn-remove text-slate-400 hover:text-red-600 px-1" title="Remove">&times;</button>
+        </td>
+      `;
+      tr.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", recalculate));
+      tr.querySelector(".btn-remove").addEventListener("click", () => {
+        tr.remove();
+        recalculate();
+      });
+      itemsBody.appendChild(tr);
+      recalculate();
+    }
+
+    function formatMoney(val) {
+      return `${currencyEl.value}${Number(val || 0).toFixed(2)}`;
+    }
+
+    function recalculate() {
+      let subtotal = 0;
+      itemsBody.querySelectorAll("tr").forEach((tr) => {
+        const qty = parseFloat(tr.querySelector(".item-qty").value) || 0;
+        const rate = parseFloat(tr.querySelector(".item-rate").value) || 0;
+        const line = qty * rate;
+        subtotal += line;
+        tr.querySelector(".item-total").textContent = formatMoney(line);
+      });
+      const taxRate = parseFloat(taxRateEl.value) || 0;
+      const taxAmount = subtotal * (taxRate / 100);
+      const total = subtotal + taxAmount;
+
+      document.getElementById("subtotal").textContent = formatMoney(subtotal);
+      document.getElementById("tax-label").textContent = taxRate;
+      document.getElementById("tax-amount").textContent = formatMoney(taxAmount);
+      document.getElementById("total").textContent = formatMoney(total);
+    }
+
+    function applyProState() {
+      const unlocked = localStorage.getItem(STORAGE_KEY) === "1";
+      watermarkEl.classList.toggle("hidden", unlocked);
+      document.getElementById("btn-pro").textContent = unlocked ? "Pro Active" : "Remove watermark (Pro)";
+    }
+
+    document.getElementById("btn-add-item").addEventListener("click", () => addRow("", 1, 0));
+    currencyEl.addEventListener("change", recalculate);
+    taxRateEl.addEventListener("input", recalculate);
+
+    document.getElementById("btn-pro").addEventListener("click", () => {
+      proPanelEl.classList.toggle("hidden");
+    });
+
+    document.getElementById("btn-unlock").addEventListener("click", () => {
+      const key = document.getElementById("license-input").value.trim();
+      if (key.length >= 6) {
+        localStorage.setItem(STORAGE_KEY, "1");
+        applyProState();
+        proPanelEl.classList.add("hidden");
+      } else {
+        alert("Enter a valid license key.");
+      }
+    });
+
+    document.getElementById("btn-download").addEventListener("click", () => {
+      const invNum = document.getElementById("inv-number").value.trim() || "invoice";
+      const element = document.getElementById("invoice-sheet");
+      const opt = {
+        margin: 8,
+        filename: `${invNum}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      };
+      html2pdf().set(opt).from(element).save();
+    });
+
+    setDefaultDates();
+    addRow("Web Design / Freelance Deliverable", 1, 250);
+    applyProState();
+  </script>
+</body>
+</html>
