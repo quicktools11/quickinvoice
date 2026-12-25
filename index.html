@@ -139,8 +139,9 @@
 
   <script>
     const GUMROAD_PRO_URL = "https://toolsmith163.gumroad.com/l/quickinvoice-pro";
-    const STORAGE_KEY = "quickinvoice_pro_hash";
-    const PRO_KEY_HASH = "11c884b58de82f5c4012900430c0d0d04fb448d410f9f41c99af431a25787992";
+    const STORAGE_KEY = "quickinvoice_pro_license";
+    const GUMROAD_PRODUCT_ID = "PEGA_ACA_TU_PRODUCT_ID";
+    const MAX_USES = 5; // activaciones permitidas por clave
 
     const itemsBody = document.getElementById("items-body");
     const currencyEl = document.getElementById("currency");
@@ -238,7 +239,7 @@
     }
 
     function isProUnlocked() {
-      return localStorage.getItem(STORAGE_KEY) === PRO_KEY_HASH;
+      return localStorage.getItem(STORAGE_KEY) !== null;
     }
 
     function applyProState() {
@@ -247,12 +248,20 @@
       document.getElementById("btn-pro").textContent = unlocked ? "Pro Active" : "Remove watermark (Pro)";
     }
 
-    async function sha256Hex(text) {
-      const data = new TextEncoder().encode(text.trim().toUpperCase());
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      return [...new Uint8Array(hashBuffer)]
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
+    async function verifyLicense(licenseKey) {
+      const response = await fetch("https://api.gumroad.com/v2/licenses/verify", {
+        method: "POST",
+        body: new URLSearchParams({ product_id: GUMROAD_PRODUCT_ID, license_key: licenseKey })
+      });
+      const data = await response.json();
+      const p = data.purchase || {};
+      if (!data.success || p.refunded || p.chargebacked || (p.disputed && !p.dispute_won)) {
+        return "Invalid license key.";
+      }
+      if (data.uses > MAX_USES) {
+        return "This key reached its activation limit. Contact the seller.";
+      }
+      return null;
     }
 
     document.getElementById("btn-add-item").addEventListener("click", () => addRow("", 1, 0));
@@ -272,14 +281,18 @@
         return;
       }
 
-      const digest = await sha256Hex(rawKey);
-      if (digest === PRO_KEY_HASH) {
-        localStorage.setItem(STORAGE_KEY, digest);
+      try {
+        const error = await verifyLicense(rawKey);
+        if (error) {
+          alert(error);
+          return;
+        }
+        localStorage.setItem(STORAGE_KEY, rawKey);
         input.value = "";
         applyProState();
         proPanelEl.classList.add("hidden");
-      } else {
-        alert("Invalid license key.");
+      } catch (e) {
+        alert("Could not verify the key. Check your connection and try again.");
       }
     });
 
